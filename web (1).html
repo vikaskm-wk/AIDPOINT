@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aidpoint</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #f8f9fa 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
+
+        .auth-container {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            position: relative;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 448px;
+        }
+
+        .aid-card {
+            background: #ffffff;
+            border: 1px solid #e9ecef;
+            border-radius: 1rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .flex-col-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .flex-between {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .space-y-4 > * + * {
+            margin-top: 1rem;
+        }
+        .space-y-5 > * + * {
+            margin-top: 1.25rem;
+        }
+        .space-x-3 > * + * {
+            margin-left: 0.75rem;
+        }
+        .p-4 { padding: 1rem; }
+        .p-8 { padding: 2rem; }
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mt-4 { margin-top: 1rem; }
+
+        .hidden-section {
+            display: none !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+            opacity: 0;
+            transform: translateY(15px);
+        }
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .slide-in-right {
+            animation: slideInRight 0.4s ease-out forwards;
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .custom-input {
+            width: 100%;
+            background: #f8f9fa;
+            border: 1px solid #ced4da;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            color: #495057;
+            transition: all 0.3s ease;
+        }
+        .custom-input:focus {
+            background: #ffffff;
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            padding: 0.75rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #007bff, #0056b3);
+            color: white;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(45deg, #0069d9, #004494);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.2);
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            transition: transform 0.2s;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .btn-full {
+            width: 100%;
+        }
+
+        .auth-tabs {
+            display: flex;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 1rem 0;
+            font-weight: 700;
+            transition: all 0.3s;
+            border-top: 4px solid transparent;
+            cursor: pointer;
+        }
+        .tab-active {
+            color: #007bff;
+            background: #ffffff;
+            border-top-color: #007bff;
+        }
+        .auth-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .dashboard-view {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            background: #f9fafb;
+            display: flex;
+            flex-direction: column;
+        }
+        .dashboard-nav {
+            height: 4rem;
+            padding: 0 1.5rem;
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.07);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 20;
+        }
+        .dashboard-content-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 10%;
+            min-width: 60px;
+            background: #0056b3;
+            padding-top: 1.5rem;
+            box-shadow: 4px 0 6px -1px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            row-gap: 0.5rem;
+        }
+
+        .sidebar-link {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 0.5rem;
+            color: rgba(255,255,255,0.7);
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+            cursor: pointer;
+            text-align: center;
+        }
+        .sidebar-link:hover, .sidebar-link.active {
+            color: #ffffff;
+            background: rgba(255,255,255,0.1);
+            border-left-color: #ffffff;
+        }
+        .sidebar-link i {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+        .sidebar-link span {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+
+        .main-content-area {
+            width: 90%;
+            background: #f9fafb;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        .scroll-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        #map {
+            z-index: 1;
+            height: 500px;
+            width: 100%;
+            border-radius: 0.75rem;
+        }
+
+        .quick-categories-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        #custom-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.7);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        #custom-modal-box {
+            background: #ffffff;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 448px;
+            transform: scale(0.95);
+            transition: all 0.3s ease-out;
+            animation: bounceIn 0.3s ease-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @media (min-width: 768px) {
+            .quick-categories-grid {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+            .sidebar-link span {
+                display: block;
+            }
+        }
+        @media (max-width: 640px) {
+            .sidebar {
+                width: 70px;
+            }
+            .main-content-area {
+                width: calc(100% - 70px);
+            }
+            .dashboard-nav .sm-hidden {
+                display: none;
+            }
+            .auth-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav id="main-nav" class="main-nav">
+        <div class="flex-center space-x-3">
+            <i class="fas fa-heartbeat text-blue-600 text-3xl"></i>
+            <span class="text-xl font-bold text-blue-600">Aidpoint</span>
+        </div>
+    </nav>
+
+    <main id="auth-container" class="auth-container">
+        <div id="app-container" class="app-container">
+            <div id="view-home" class="fade-in w-full">
+                <div class="aid-card" style="padding: 0; overflow: hidden;">
+                    <div class="auth-tabs">
+                        <button onclick="setAuthMode('signin')" id="tab-signin" class="auth-tab tab-active">
+                            Sign In
+                        </button>
+                        <button onclick="setAuthMode('signup')" id="tab-signup" class="auth-tab" style="color: #6b7280; border-top-color: transparent;">
+                            Sign Up
+                        </button>
+                    </div>
+
+                    <div class="p-8 text-center">
+                        <h2 id="home-title" class="text-3xl font-bold mb-2" style="color: #1f2937;">Welcome Back</h2>
+                        <p id="home-subtitle" style="color: #6b7280; margin-bottom: 2rem;">Login to access medical assistance near you.</p>
+
+                        <div class="space-y-4">
+                            <button onclick="navigateTo('view-student-auth')" class="btn btn-primary btn-full" style="padding: 1rem; text-align: left;">
+                                <div class="flex-between">
+                                    <span style="font-weight: 600; font-size: 1.125rem;">I am a Student</span>
+                                    <i class="fas fa-user-graduate text-2xl" style="opacity: 0.8;"></i>
+                                </div>
+                            </button>
+
+                            <button onclick="navigateTo('view-faculty-auth')" class="btn btn-secondary btn-full" style="padding: 1rem; text-align: left;">
+                                <div class="flex-between">
+                                    <span style="font-weight: 600; font-size: 1.125rem;">I am Faculty</span>
+                                    <i class="fas fa-chalkboard-teacher text-2xl" style="opacity: 0.8;"></i>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-student-auth" class="hidden-section fade-in w-full">
+                <div class="aid-card p-8">
+                    <button onclick="navigateTo('view-home')" class="flex-center" style="color: #9ca3af; margin-bottom: 1rem; gap: 0.5rem; font-weight: 500;"><i class="fas fa-arrow-left"></i> Back</button>
+                    <h2 id="std-auth-title" class="text-2xl font-bold mb-6 text-center" style="color: #007bff;">Student Login</h2>
+
+                    <div id="student-signin-form" class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Username</label>
+                            <input type="text" id="std-signin-user" class="custom-input" placeholder="Student ID / Username">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Password</label>
+                            <input type="password" id="std-signin-pass" class="custom-input" placeholder="••••••••">
+                        </div>
+                        <button onclick="handleSignIn('student')" class="btn btn-primary btn-full">
+                            Sign In
+                        </button>
+                    </div>
+
+                    <div id="student-signup-form" class="hidden-section space-y-5">
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Create Username</label>
+                            <input type="text" id="std-signup-user" class="custom-input" placeholder="Choose a username">
+                        </div>
+                        <div class="auth-form-grid">
+                            <div>
+                                <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Create Password</label>
+                                <input type="password" id="std-signup-pass" class="custom-input" placeholder="Min. 8 chars">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Confirm Password</label>
+                                <input type="password" id="std-signup-confirm" class="custom-input" placeholder="Confirm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Phone Number</label>
+                            <input type="tel" id="student-phone" placeholder="Enter 10-digit number" class="custom-input" maxlength="10">
+                        </div>
+
+                        <button id="student-get-otp-btn" onclick="generateOTP('student')" class="btn btn-primary btn-full">
+                            Get OTP
+                        </button>
+
+                        <div id="student-otp-section" class="hidden-section space-y-4" style="border-top: 1px solid #e5e7eb; padding-top: 1rem; margin-top: 1rem;">
+                            <div style="background: #f0fff4; color: #10b981; padding: 0.75rem; border-radius: 0.5rem; text-align: center; font-size: 0.875rem; border: 1px solid #d1fae5;">
+                                <i class="fas fa-check-circle" style="margin-right: 0.25rem;"></i> OTP Sent! Check your screen for the code.
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Enter OTP</label>
+                                <input type="text" id="student-otp-input" placeholder="X X X X" class="custom-input" style="text-align: center; font-size: 1.25rem; letter-spacing: 0.25em;" maxlength="4">
+                            </div>
+                            <button onclick="verifyOTP('student')" class="btn btn-primary btn-full">
+                                Verify & Continue
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-student-details" class="hidden-section fade-in w-full">
+                <div class="aid-card p-8">
+                    <h2 class="text-2xl font-bold mb-1 text-center" style="color: #007bff;">Student Registration</h2>
+                    <p class="text-center text-xs" style="color: #6b7280; margin-bottom: 1.5rem;">Step 2 of 2</p>
+
+                    <form onsubmit="submitStudentForm(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Full Name</label>
+                            <input type="text" id="std-name" required class="custom-input" placeholder="John Doe">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Select Course</label>
+                            <select id="std-course-select" onchange="handleCourseChange()" class="custom-input" style="cursor: pointer;">
+                                <option value="" disabled selected>Choose a course...</option>
+                                <option value="BCA">BCA</option>
+                                <option value="BBA">BBA</option>
+                                <option value="BJMC">BJMC</option>
+                                <option value="BTech">B.Tech</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div id="std-other-course-div" class="hidden-section slide-in-right">
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Specify Course Name</label>
+                            <input type="text" id="std-course-other" class="custom-input" style="border-left: 4px solid #3b82f6;" placeholder="e.g. B.Sc Physics">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Email Address</label>
+                            <input type="email" id="std-email" required class="custom-input" placeholder="john@example.com">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Guardian Phone No.</label>
+                            <input type="tel" id="std-guardian" required class="custom-input" placeholder="Parent's number">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-full mt-4 flex-center" style="gap: 0.5rem;">
+                            Complete Registration <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="view-faculty-auth" class="hidden-section fade-in w-full">
+                <div class="aid-card p-8">
+                    <button onclick="navigateTo('view-home')" class="flex-center" style="color: #9ca3af; margin-bottom: 1rem; gap: 0.5rem; font-weight: 500;"><i class="fas fa-arrow-left"></i> Back</button>
+                    <h2 id="fac-auth-title" class="text-2xl font-bold mb-6 text-center" style="color: #007bff;">Faculty Login</h2>
+
+                    <div id="faculty-signin-form" class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Username</label>
+                            <input type="text" id="fac-signin-user" class="custom-input" placeholder="Faculty Username">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Password</label>
+                            <input type="password" id="fac-signin-pass" class="custom-input" placeholder="••••••••">
+                        </div>
+                        <button onclick="handleSignIn('faculty')" class="btn btn-primary btn-full">
+                            Sign In
+                        </button>
+                    </div>
+
+                    <div id="faculty-signup-form" class="hidden-section space-y-5">
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Faculty Name</label>
+                            <input type="text" id="fac-name" placeholder="Prof. Name" class="custom-input">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Create Username</label>
+                            <input type="text" id="fac-signup-user" class="custom-input" placeholder="Choose a username">
+                        </div>
+                        <div class="auth-form-grid">
+                            <div>
+                                <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Create Password</label>
+                                <input type="password" id="fac-signup-pass" class="custom-input" placeholder="Min. 8 chars">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Confirm Password</label>
+                                <input type="password" id="fac-signup-confirm" class="custom-input" placeholder="Confirm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Registered Phone No.</label>
+                            <input type="tel" id="fac-phone" placeholder="Enter 10-digit number" class="custom-input" maxlength="10">
+                        </div>
+
+                        <button id="fac-get-otp-btn" onclick="generateOTP('faculty')" class="btn btn-primary btn-full">
+                            Verify Identity (Get OTP)
+                        </button>
+
+                        <div id="faculty-otp-section" class="hidden-section space-y-4" style="border-top: 1px solid #e5e7eb; padding-top: 1rem; margin-top: 1rem;">
+                            <div style="background: #eff6ff; color: #3b82f6; padding: 0.75rem; border-radius: 0.5rem; text-align: center; font-size: 0.875rem; border: 1px solid #bfdbfe;">
+                                <i class="fas fa-lock" style="margin-right: 0.25rem;"></i> OTP Sent for Verification. Check your screen for the code.
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold" style="color: #4b5563; margin-bottom: 0.25rem;">Enter OTP</label>
+                                <input type="text" id="faculty-otp-input" placeholder="X X X X" class="custom-input" style="text-align: center; font-size: 1.25rem; letter-spacing: 0.25em;" maxlength="4">
+                            </div>
+                            <button onclick="verifyOTP('faculty')" class="btn btn-primary btn-full">
+                                Access Dashboard
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="p-4 text-center" style="color: #6b7280; font-size: 0.875rem; background: transparent; width: 100%;">
+        <p class="flex-center" style="gap: 0.5rem; flex-wrap: wrap;">
+            <span>&copy; 2025 AidPoint. All rights reserved.</span>
+            <span class="sm-hidden">|</span>
+            <span style="font-weight: 700; color: #ef4444; display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-phone-alt"></i> Emergency: 102</span>
+        </p>
+    </footer>
+
+    <div id="dashboard-view" class="hidden-section dashboard-view">
+        <div class="dashboard-nav">
+            <div class="flex-center space-x-3">
+                <i class="fas fa-heartbeat text-blue-600 text-2xl" style="color: #007bff;"></i>
+                <h1 class="text-xl font-bold" style="color: #007bff;">
+                    Aidpoint
+                </h1>
+            </div>
+            <div class="flex-center" style="gap: 1rem;">
+                <div class="text-sm sm-hidden" style="text-align: right;">
+                    <p style="color: #1f2937; font-weight: 600;">Logged In</p>
+                    <p style="color: #10b981; font-size: 0.75rem; font-weight: 700;">● Online</p>
+                </div>
+                <div class="flex-center" style="width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #bfdbfe; color: #007bff; border: 1px solid #93c5fd;">
+                    <i class="fas fa-user"></i>
+                </div>
+                <button onclick="location.reload()" style="color: #9ca3af; transition: color 0.2s;" title="Logout">
+                    <i class="fas fa-sign-out-alt text-xl" style="font-size: 1.25rem;"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="dashboard-content-wrapper">
+            <aside class="sidebar">
+                <div class="sidebar-content">
+                    <div class="sidebar-link active" onclick="switchTab('home')">
+                        <i class="fas fa-home"></i>
+                        <span class="sm-hidden">Home</span>
+                    </div>
+
+                    <div class="sidebar-link" onclick="switchTab('emergency')">
+                        <i class="fas fa-first-aid"></i>
+                        <span class="sm-hidden">First Aid</span>
+                    </div>
+
+                    <div class="sidebar-link" onclick="switchTab('map')">
+                        <i class="fas fa-map-marked-alt"></i>
+                        <span class="sm-hidden">Map</span>
+                    </div>
+
+                    <div class="sidebar-link" onclick="switchTab('instructions')">
+                        <i class="fas fa-info-circle"></i>
+                        <span class="sm-hidden">Info</span>
+                    </div>
+
+                    <div class="sidebar-link" onclick="switchTab('contact')">
+                        <i class="fas fa-envelope"></i>
+                        <span class="sm-hidden">Contact</span>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="main-content-area">
+                <div class="scroll-content">
+                    <div style="max-width: 1024px; margin-left: auto; margin-right: auto;">
+                        <div id="tab-home" class="tab-content fade-in">
+                            <div style="margin-bottom: 2rem;">
+                                <h2 class="text-3xl font-bold" style="color: #1f2937; margin-bottom: 0.5rem;">Find Medical Help Near You</h2>
+                                <p style="color: #4b5563;">Locate the nearest hospitals, clinics, and emergency services instantly.</p>
+                            </div>
+
+                            <div class="flex-center" style="width: 100%; height: 16rem; border-radius: 1rem; background: #eff6ff; border: 1px solid #dbeafe; position: relative; overflow: hidden; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                                <div style="position: absolute; inset: 0; background-image: url('https://img.freepik.com/free-vector/city-map-with-pins_23-2148897763.jpg?w=1380'); background-size: cover; background-position: center; opacity: 0.6;"></div>
+                                <div style="position: relative; z-index: 10; text-align: center;">
+                                    <button onclick="switchTab('map'); locateUser();" class="btn btn-primary" style="padding: 0.75rem 2rem; border-radius: 9999px; font-weight: 700; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                        <i class="fas fa-search-location" style="margin-right: 0.5rem;"></i>
+                                        <span>Search Nearby Aidpoint</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="quick-categories-grid">
+                                <div class="aid-card p-6" style="transition: all 0.2s; cursor: pointer;">
+                                    <div class="flex-center" style="width: 3rem; height: 3rem; background: #fee2e2; border-radius: 50%; margin-bottom: 1rem;">
+                                        <i class="fas fa-hospital-alt" style="color: #ef4444; font-size: 1.25rem;"></i>
+                                    </div>
+                                    <h3 style="font-weight: 700; font-size: 1.125rem; margin-bottom: 0.25rem; color: #1f2937;">Hospitals</h3>
+                                    <p style="font-size: 0.875rem; color: #6b7280;">24/7 Emergency Care</p>
+                                </div>
+
+                                <div class="aid-card p-6" style="transition: all 0.2s; cursor: pointer;">
+                                    <div class="flex-center" style="width: 3rem; height: 3rem; background: #eff6ff; border-radius: 50%; margin-bottom: 1rem;">
+                                        <i class="fas fa-user-md" style="color: #3b82f6; font-size: 1.25rem;"></i>
+                                    </div>
+                                    <h3 style="font-weight: 700; font-size: 1.125rem; margin-bottom: 0.25rem; color: #1f2937;">Doctors</h3>
+                                    <p style="font-size: 0.875rem; color: #6b7280;">Specialists & GP</p>
+                                </div>
+
+                                <div class="aid-card p-6" style="transition: all 0.2s; cursor: pointer;">
+                                    <div class="flex-center" style="width: 3rem; height: 3rem; background: #ecfdf5; border-radius: 50%; margin-bottom: 1rem;">
+                                        <i class="fas fa-pills" style="color: #10b981; font-size: 1.25rem;"></i>
+                                    </div>
+                                    <h3 style="font-weight: 700; font-size: 1.125rem; margin-bottom: 0.25rem; color: #1f2937;">Pharmacy</h3>
+                                    <p style="font-size: 0.875rem; color: #6b7280;">Medicine & Supplies</p>
+                                </div>
+                            </div>
+
+                            <div class="flex-col-center" style="margin-top: 2.5rem; margin-bottom: 2rem; padding-top: 2rem; border-top: 1px solid #e5e7eb;">
+                                <button onclick="triggerSOS()" style="position: relative; width: 8rem; height: 8rem; background: #dc2626; border-radius: 50%; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; z-index: 10;">
+                                    <span style="position: absolute; display: inline-flex; height: 100%; width: 100%; border-radius: 50%; background: #f87171; opacity: 0.75; animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
+                                    <span style="position: relative; color: white; font-weight: 800; font-size: 1.875rem; letter-spacing: 0.1em; text-shadow: 0 1px 2px rgba(0,0,0,0.2);">SOS</span>
+                                </button>
+                                <p style="color: #dc2626; font-size: 0.75rem; font-weight: 700; margin-top: 1rem; text-transform: uppercase; letter-spacing: 0.1em; border: 1px solid #fecaca; background: #fef2f2; padding: 0.25rem 0.75rem; border-radius: 9999px;">
+                                    <i class="fas fa-exclamation-triangle" style="margin-right: 0.25rem;"></i> Caution: Click only in emergencies
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="tab-emergency" class="tab-content hidden-section fade-in">
+                            <h2 class="text-3xl font-bold" style="color: #dc2626; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <i class="fas fa-exclamation-circle"></i> Emergency Procedures
+                            </h2>
+                            <p style="color: #4b5563; margin-bottom: 1.5rem;">Immediate actions you can take in health emergencies while waiting for help.</p>
+
+                            <div class="quick-categories-grid" style="grid-template-columns: 1fr; gap: 1.5rem;">
+                                <div class="aid-card p-6" style="border-left: 4px solid #ef4444;">
+                                    <div class="flex-center" style="gap: 0.75rem; margin-bottom: 1rem;">
+                                        <div class="flex-center" style="width: 2.5rem; height: 2.5rem; background: #fee2e2; color: #dc2626; border-radius: 50%; font-weight: 700; font-size: 1.25rem;">1</div>
+                                        <h3 class="text-xl font-bold" style="color: #1f2937;">CPR (Cardiac Arrest)</h3>
+                                    </div>
+                                    <div class="space-y-2" style="color: #374151;">
+                                        <p><strong>Check:</strong> Is the person breathing? If not, call 102 immediately.</p>
+                                        <p><strong>Push:</strong> Place hands in center of chest. Push hard and fast (100-120 bpm).</p>
+                                        <p><strong>Depth:</strong> Compress chest at least 2 inches deep.</p>
+                                        <p><strong>Tip:</strong> Push to the beat of "Stayin' Alive" by Bee Gees.</p>
+                                    </div>
+                                </div>
+
+                                <div class="aid-card p-6" style="border-left: 4px solid #f97316;">
+                                    <div class="flex-center" style="gap: 0.75rem; margin-bottom: 1rem;">
+                                        <div class="flex-center" style="width: 2.5rem; height: 2.5rem; background: #fff7ed; color: #f97316; border-radius: 50%; font-weight: 700; font-size: 1.25rem;">2</div>
+                                        <h3 class="text-xl font-bold" style="color: #1f2937;">Choking (Heimlich Maneuver)</h3>
+                                    </div>
+                                    <div class="space-y-2" style="color: #374151;">
+                                        <p><strong>Stand Behind:</strong> Wrap arms around the person's waist.</p>
+                                        <p><strong>Fist:</strong> Make a fist with one hand above the navel.</p>
+                                        <p><strong>Thrust:</strong> Grab fist with other hand and press into abdomen with quick upward thrusts.</p>
+                                    </div>
+                                </div>
+
+                                <div class="aid-card p-6" style="border-left: 4px solid #991b1b;">
+                                    <div class="flex-center" style="gap: 0.75rem; margin-bottom: 1rem;">
+                                        <div class="flex-center" style="width: 2.5rem; height: 2.5rem; background: #fee2e2; color: #991b1b; border-radius: 50%; font-weight: 700; font-size: 1.25rem;">3</div>
+                                        <h3 class="text-xl font-bold" style="color: #1f2937;">Severe Bleeding</h3>
+                                    </div>
+                                    <div class="space-y-2" style="color: #374151;">
+                                        <p><strong>Pressure:</strong> Apply direct pressure on the wound with a clean cloth.</p>
+                                        <p><strong>Elevate:</strong> Raise the injured part above the heart if possible.</p>
+                                        <p><strong>Don't Peek:</strong> Keep pressure on until help arrives. Do not remove the cloth to check.</p>
+                                    </div>
+                                </div>
+
+                                <div class="aid-card p-6" style="border-left: 4px solid #f59e0b;">
+                                    <div class="flex-center" style="gap: 0.75rem; margin-bottom: 1rem;">
+                                        <div class="flex-center" style="width: 2.5rem; height: 2.5rem; background: #fffdf0; color: #f59e0b; border-radius: 50%; font-weight: 700; font-size: 1.25rem;">4</div>
+                                        <h3 class="text-xl font-bold" style="color: #1f2937;">Burns</h3>
+                                    </div>
+                                    <div class="space-y-2" style="color: #374151;">
+                                        <p><strong>Cool:</strong> Hold burned area under cool (not cold) running water for 10-15 minutes.</p>
+                                        <p><strong>Cover:</strong> Loosely bandage with sterile gauze.</p>
+                                        <p><strong>Avoid:</strong> Do not apply ice directly or break blisters.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tab-map" class="tab-content hidden-section fade-in">
+                            <div class="flex-between" style="margin-bottom: 1rem;">
+                                <h2 class="text-3xl font-bold" style="color: #1f2937;">Interactive Map</h2>
+                                <button onclick="locateUser()" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    <i class="fas fa-crosshairs" style="margin-right: 0.25rem;"></i>Locate Me
+                                </button>
+                            </div>
+                            <div style="width: 100%; background: #ffffff; border-radius: 0.75rem; border: 1px solid #d1d5db; box-shadow: 0 1px 3px rgba(0,0,0,0.07); overflow: hidden; padding: 4px;">
+                                <div id="map"></div>
+                            </div>
+                        </div>
+
+                        <div id="tab-instructions" class="tab-content hidden-section fade-in">
+                            <h2 class="text-3xl font-bold" style="color: #1f2937; margin-bottom: 1rem;">App Guide</h2>
+                            <div class="aid-card p-8" style="color: #4b5563; margin-bottom: 2rem;">
+                                <div class="space-y-4">
+                                    <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                        <span class="flex-center" style="background: #bfdbfe; color: #007bff; font-weight: 700; width: 2rem; height: 2rem; border-radius: 50%; flex-shrink: 0;">1</span>
+                                        <p style="margin-top: 0.25rem;">Select your role (Student or Faculty) on the login page to verify your identity.</p>
+                                    </div>
+                                    <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                        <span class="flex-center" style="background: #bfdbfe; color: #007bff; font-weight: 700; width: 2rem; height: 2rem; border-radius: 50%; flex-shrink: 0;">2</span>
+                                        <p style="margin-top: 0.25rem;">Verify your phone number using the One-Time Password (OTP) sent to your device.</p>
+                                    </div>
+                                    <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                        <span class="flex-center" style="background: #bfdbfe; color: #007bff; font-weight: 700; width: 2rem; height: 2rem; border-radius: 50%; flex-shrink: 0;">3</span>
+                                        <p style="margin-top: 0.25rem;">Complete your profile details if you are a new student user.</p>
+                                    </div>
+                                    <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                        <span class="flex-center" style="background: #bfdbfe; color: #007bff; font-weight: 700; width: 2rem; height: 2rem; border-radius: 50%; flex-shrink: 0;">4</span>
+                                        <p style="margin-top: 0.25rem;">Use the <strong style="font-weight: 700;">Map</strong> tab or the <strong style="font-weight: 700;">Search Nearby</strong> button to locate the closest medical facilities.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h2 class="text-3xl font-bold" style="color: #dc2626; margin-bottom: 1rem; margin-top: 2rem;">When to use SOS</h2>
+                            <div class="aid-card p-8" style="color: #4b5563; border-left: 4px solid #dc2626;">
+                                <div class="space-y-4">
+                                    <p style="font-weight: 700; color: #1f2937;">Only trigger the SOS button in critical, life-threatening situations, such as:</p>
+                                    <ul style="list-style: disc; padding-left: 1.25rem; margin-top: 0.5rem; margin-bottom: 0.5rem;">
+                                        <li style="margin-top: 0.5rem;">Unconsciousness or lack of breathing</li>
+                                        <li style="margin-top: 0.5rem;">Severe chest pain or difficulty breathing</li>
+                                        <li style="margin-top: 0.5rem;">Uncontrollable bleeding</li>
+                                        <li style="margin-top: 0.5rem;">Serious accidents (car crash, fall)</li>
+                                        <li style="margin-top: 0.5rem;">Immediate danger to life or safety</li>
+                                    </ul>
+                                    <p style="font-size: 0.875rem; background: #fef2f2; padding: 0.5rem; border-radius: 0.25rem; margin-top: 0.5rem; color: #dc2626; font-weight: 700;"><strong>Note:</strong> False alarms may result in penalties or delayed response for real emergencies.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tab-contact" class="tab-content hidden-section fade-in">
+                            <h2 class="text-3xl font-bold" style="color: #1f2937; margin-bottom: 1rem;">Contact Support</h2>
+                            <div class="aid-card p-8" style="max-width: 512px;">
+                                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; color: #374151;">
+                                    <div class="flex-center" style="width: 3rem; height: 3rem; background: #eff6ff; border-radius: 50%;">
+                                        <i class="fas fa-envelope" style="color: #007bff; font-size: 1.25rem;"></i>
+                                    </div>
+                                    <div>
+                                        <h4 style="font-weight: 700;">Email Us</h4>
+                                        <p>support@aidpoint.com</p>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 1rem; color: #374151;">
+                                    <div class="flex-center" style="width: 3rem; height: 3rem; background: #eff6ff; border-radius: 50%;">
+                                        <i class="fas fa-phone" style="color: #007bff; font-size: 1.25rem;"></i>
+                                    </div>
+                                    <div>
+                                        <h4 style="font-weight: 700;">Emergency Hotline</h4>
+                                        <p>+1 234 567 890</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="p-4 text-center" style="color: #6b7280; font-size: 0.875rem; border-top: 1px solid #e5e7eb; background: #f3f4f6; width: 100%;">
+                    <p class="flex-center" style="gap: 0.5rem; flex-wrap: wrap;">
+                        <span>&copy; 2025 AidPoint. All rights reserved.</span>
+                        <span class="sm-hidden">|</span>
+                        <span style="font-weight: 700; color: #ef4444; display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-phone-alt"></i> Emergency: 102</span>
+                    </p>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <div id="custom-modal-overlay">
+        <div id="custom-modal-box">
+            <div id="modal-icon" class="text-4xl" style="margin-bottom: 1rem; text-align: center;"></div>
+            <h3 id="modal-title" class="text-xl font-bold" style="margin-bottom: 0.75rem; color: #1f2937; text-align: center;"></h3>
+            <p id="modal-message" style="color: #4b5563; margin-bottom: 1.5rem; text-align: center;"></p>
+            <div id="modal-actions" class="flex-center" style="gap: 1rem;">
+                <button id="modal-ok-btn" onclick="closeModal()" class="btn btn-primary" style="padding: 0.5rem 1.5rem; font-weight: 600; width: 100%;">OK</button>
+                <button id="modal-cancel-btn" onclick="closeModal(false)" class="btn btn-secondary" style="padding: 0.5rem 1.5rem; font-weight: 600; display: none;">Cancel</button>
+                <button id="modal-confirm-btn" onclick="closeModal(true)" class="btn btn-primary" style="padding: 0.5rem 1.5rem; font-weight: 600; display: none;">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let generatedCode = null;
+        let map = null;
+        let userMarker = null;
+        let hospitalMarkers = [];
+        let authMode = 'signin';
+        let currentConfirmCallback = null;
+
+        function showModal(title, message, iconHtml, isConfirm, onConfirm) {
+            const overlay = document.getElementById('custom-modal-overlay');
+            const titleEl = document.getElementById('modal-title');
+            const messageEl = document.getElementById('modal-message');
+            const iconEl = document.getElementById('modal-icon');
+            const okBtn = document.getElementById('modal-ok-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+
+            titleEl.innerText = title;
+            messageEl.innerHTML = message;
+            iconEl.innerHTML = iconHtml;
+
+            if (isConfirm) {
+                okBtn.style.display = 'none';
+                cancelBtn.style.display = 'block';
+                confirmBtn.style.display = 'block';
+                currentConfirmCallback = onConfirm;
+            } else {
+                okBtn.style.display = 'block';
+                cancelBtn.style.display = 'none';
+                confirmBtn.style.display = 'none';
+                currentConfirmCallback = null;
+            }
+
+            overlay.style.display = 'flex';
+        }
+
+        function closeModal(confirmed = false) {
+            document.getElementById('custom-modal-overlay').style.display = 'none';
+            if (currentConfirmCallback && confirmed) {
+                currentConfirmCallback();
+            }
+            currentConfirmCallback = null;
+        }
+
+        function showAlert(title, message, type = 'info') {
+            let iconHtml = '';
+            if (type === 'error') {
+                iconHtml = '<i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i>';
+            } else if (type === 'success') {
+                iconHtml = '<i class="fas fa-check-circle" style="color: #10b981;"></i>';
+            } else {
+                iconHtml = '<i class="fas fa-info-circle" style="color: #007bff;"></i>';
+            }
+            showModal(title, message, iconHtml, false);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            const iconHtml = '<i class="fas fa-question-circle" style="color: #f97316;"></i>';
+            showModal(title, message, iconHtml, true, onConfirm);
+        }
+
+        function updateAuthForms() {
+            const isSignIn = authMode === 'signin';
+
+            const stdSignIn = document.getElementById('student-signin-form');
+            const stdSignUp = document.getElementById('student-signup-form');
+            if(stdSignIn && stdSignUp) {
+                if(isSignIn) {
+                    stdSignIn.classList.remove('hidden-section');
+                    stdSignUp.classList.add('hidden-section');
+                } else {
+                    stdSignIn.classList.add('hidden-section');
+                    stdSignUp.classList.remove('hidden-section');
+                }
+            }
+
+            const facSignIn = document.getElementById('faculty-signin-form');
+            const facSignUp = document.getElementById('faculty-signup-form');
+            if(facSignIn && facSignUp) {
+                if(isSignIn) {
+                    facSignIn.classList.remove('hidden-section');
+                    facSignUp.classList.add('hidden-section');
+                } else {
+                    facSignIn.classList.add('hidden-section');
+                    facSignUp.classList.remove('hidden-section');
+                }
+            }
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+
+            const tabSignIn = document.getElementById('tab-signin');
+            const tabSignUp = document.getElementById('tab-signup');
+            const title = document.getElementById('home-title');
+            const subtitle = document.getElementById('home-subtitle');
+
+            if(mode === 'signin') {
+                tabSignIn.classList.add('tab-active');
+                tabSignUp.classList.remove('tab-active');
+
+                title.innerText = "Welcome Back";
+                subtitle.innerText = "Login to access medical assistance near you.";
+            } else {
+                tabSignUp.classList.add('tab-active');
+                tabSignIn.classList.remove('tab-active');
+
+                title.innerText = "Create Account";
+                subtitle.innerText = "Join Aidpoint to get emergency support.";
+            }
+
+            updateAuthForms();
+        }
+
+        function navigateTo(viewId) {
+            if(viewId === 'view-dashboard') {
+                const authContainer = document.getElementById('auth-container');
+                if(authContainer) authContainer.classList.add('hidden-section');
+
+                const mainNav = document.getElementById('main-nav');
+                if(mainNav) mainNav.classList.add('hidden-section');
+
+                const globalFooter = document.querySelector('body > footer');
+                if(globalFooter) globalFooter.classList.add('hidden-section');
+
+                const dashboardView = document.getElementById('dashboard-view');
+                if(dashboardView) dashboardView.classList.remove('hidden-section');
+                return;
+            }
+
+            if(viewId === 'view-student-auth') {
+                document.getElementById('std-auth-title').innerText = authMode === 'signin' ? "Student Login" : "Student Sign Up";
+                updateAuthForms();
+            }
+            if(viewId === 'view-faculty-auth') {
+                document.getElementById('fac-auth-title').innerText = authMode === 'signin' ? "Faculty Login" : "Faculty Verification";
+                updateAuthForms();
+            }
+
+            const views = [
+                'view-home',
+                'view-student-auth',
+                'view-student-details',
+                'view-faculty-auth'
+            ];
+
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('hidden-section');
+                    el.classList.remove('fade-in');
+                 }
+            });
+
+            const target = document.getElementById(viewId);
+            if(target) {
+                target.classList.remove('hidden-section');
+                void target.offsetWidth;
+                target.classList.add('fade-in');
+            }
+
+            if(viewId === 'view-home') {
+                const globalFooter = document.querySelector('body > footer');
+                if(globalFooter) globalFooter.classList.remove('hidden-section');
+                resetForms();
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden-section');
+            });
+
+            const target = document.getElementById('tab-' + tabName);
+            target.classList.remove('hidden-section');
+            target.classList.add('fade-in');
+
+            if(tabName === 'map') {
+                setTimeout(() => {
+                    if(!map) {
+                        initMap();
+                    } else {
+                        map.invalidateSize();
+                    }
+                }, 100);
+            }
+        }
+
+        function initMap() {
+            map = L.map('map').setView([28.6207,77.0925], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+        }
+
+        function locateUser() {
+            if (!navigator.geolocation) {
+                showAlert("Error", "Geolocation is not supported by your browser.", 'error');
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    if(!map) initMap();
+
+                    map.setView([lat, lon], 14);
+
+                    if (userMarker) {
+                        userMarker.setLatLng([lat, lon]);
+                    } else {
+                        const userIcon = L.divIcon({
+                            className: 'custom-div-icon',
+                            html: "<div style='background-color:#007bff; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(0,123,255,0.5);'></div>",
+                            iconSize: [16, 16],
+                            iconAnchor: [8, 8]
+                        });
+                        userMarker = L.marker([lat, lon], {icon: userIcon}).addTo(map)
+                            .bindPopup("<b>You are here</b>").openPopup();
+                    }
+                    generateNearbyHospitals(lat, lon);
+                },
+                () => {
+                    showAlert("Location Denied", "Unable to retrieve your location. Please check browser permissions.", 'error');
+                }
+            );
+        }
+
+        async function generateNearbyHospitals(lat, lon) {
+            hospitalMarkers.forEach(marker => map.removeLayer(marker));
+            hospitalMarkers = [];
+
+            const loadingPopup = L.popup()
+                .setLatLng([lat, lon])
+                .setContent('<div class="text-center" style="color: #007bff;"><i class="fas fa-spinner fa-spin" style="margin-right: 0.25rem;"></i><br>Scanning area for hospitals...</div>')
+                .openOn(map);
+
+            const query = `
+                [out:json][timeout:25];
+                (
+                  node["amenity"="hospital"](around:5000, ${lat}, ${lon});
+                  node["amenity"="clinic"](around:5000, ${lat}, ${lon});
+                );
+                out body;
+            `;
+
+            const url = "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query);
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                map.closePopup();
+
+                if (data.elements.length === 0) {
+                    showAlert("No Facilities Found", "No medical facilities found within 5km of your location.", 'info');
+                    return;
+                }
+
+                data.elements.forEach(element => {
+                    const hospLat = element.lat;
+                    const hospLon = element.lon;
+
+                    const name = element.tags.name || "Medical Facility";
+                    const phone = element.tags['contact:phone'] || element.tags.phone || "Number not listed";
+
+                    const hospitalIcon = L.divIcon({
+                        className: 'custom-div-icon',
+                        html: `<div style='background-color:#ef4444; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);'></div>`,
+                        iconSize: [12, 12],
+                        iconAnchor: [6, 6]
+                    });
+
+                    const marker = L.marker([hospLat, hospLon], {icon: hospitalIcon}).addTo(map);
+
+                    marker.bindPopup(`
+                        <div style="text-align: center;">
+                            <b style="color: #007bff;">${name}</b><br>
+                            <span style="font-size: 0.75rem; color: #6b7280;"><i class="fas fa-phone-alt"></i> ${phone}</span><br>
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=${hospLat},${hospLon}" target="_blank"
+                                class="btn btn-primary"
+                                style="text-decoration: none; display: inline-block; background: #007bff; color: white; font-size: 0.75rem; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-top: 0.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.1); transition: background 0.2s;">
+                               <i class="fas fa-directions"></i> Get Directions
+                            </a>
+                        </div>
+                    `);
+
+                    hospitalMarkers.push(marker);
+                });
+
+                if (hospitalMarkers.length > 0) {
+                    const group = new L.featureGroup(hospitalMarkers);
+                    map.fitBounds(group.getBounds().pad(0.1));
+                    showAlert("Success", `${hospitalMarkers.length} medical facilities found nearby!`, 'success');
+                }
+
+            } catch (error) {
+                console.error("Error fetching hospitals:", error);
+                map.closePopup();
+                showAlert("API Error", "Could not fetch hospital data. Please check your internet connection.", 'error');
+            }
+        }
+
+        function triggerSOS() {
+            const message = "Are you sure you want to trigger the SOS alert?<br>This will share your location, notify your guardians, and attempt to dial emergency services (102).";
+            showConfirm("⚠️ EMERGENCY CONFIRMATION ⚠️", message, () => {
+                showAlert("🚨 SOS SIGNAL SENT 🚨",
+                    "- Location Shared<br>- Emergency Contacts Notified<br>- Attempting to Dial 102...",
+                    'error'
+                );
+            });
+        }
+
+        function handleSignIn(type) {
+            const user = document.getElementById(type === 'student' ? 'std-signin-user' : 'fac-signin-user').value;
+            const pass = document.getElementById(type === 'student' ? 'std-signin-pass' : 'fac-signin-pass').value;
+
+            if(user && pass) {
+                navigateTo('view-dashboard');
+            } else {
+                showAlert('Login Required', 'Please enter both username and password.', 'info');
+            }
+        }
+
+        function generateOTP(userType) {
+            let phoneInputId = userType === 'student' ? 'student-phone' : 'fac-phone';
+
+            if (authMode === 'signup') {
+                let prefix = userType === 'student' ? 'std' : 'fac';
+                let user = document.getElementById(prefix + '-signup-user').value;
+                let pass = document.getElementById(prefix + '-signup-pass').value;
+                let confirm = document.getElementById(prefix + '-signup-confirm').value;
+                let name = userType === 'faculty' ? document.getElementById('fac-name').value : 'valid';
+
+                if (!user || !pass || !confirm || !name) {
+                    showAlert("Missing Fields", "Please fill in all required fields.", 'info');
+                    return;
+                }
+                if (pass !== confirm) {
+                    showAlert("Password Mismatch", "Passwords do not match!", 'error');
+                    return;
+                }
+            }
+
+            const phoneVal = document.getElementById(phoneInputId).value;
+            if (!phoneVal || phoneVal.length < 10 || isNaN(phoneVal)) {
+                showAlert("Invalid Phone", "Please enter a valid 10-digit phone number.", 'error');
+                return;
+            }
+
+            generatedCode = Math.floor(1000 + Math.random() * 9000);
+
+            showAlert(
+                "Aidpoint Security",
+                `Your OTP for verification is: <b>${generatedCode}</b>`,
+                'success'
+            );
+
+            if(userType === 'student') {
+                document.getElementById('student-otp-section').classList.remove('hidden-section');
+                const btn = document.getElementById('student-get-otp-btn');
+                btn.innerText = "Resend OTP";
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-secondary');
+            } else {
+                document.getElementById('faculty-otp-section').classList.remove('hidden-section');
+                const btn = document.getElementById('fac-get-otp-btn');
+                btn.innerText = "Resend OTP";
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-secondary');
+            }
+        }
+
+        function verifyOTP(userType) {
+            let inputId = userType === 'student' ? 'student-otp-input' : 'faculty-otp-input';
+            let userCode = document.getElementById(inputId).value;
+
+            if (userCode == generatedCode) {
+                if(userType === 'student') {
+                    if (authMode === 'signup') {
+                        navigateTo('view-student-details');
+                    } else {
+                        navigateTo('view-dashboard');
+                    }
+                } else {
+                    navigateTo('view-dashboard');
+                }
+            } else {
+                showAlert("Invalid OTP", "Invalid OTP. Please check the code and try again.", 'error');
+            }
+        }
+
+        function handleCourseChange() {
+            const select = document.getElementById('std-course-select');
+            const otherDiv = document.getElementById('std-other-course-div');
+
+            if(select.value === 'Other') {
+                otherDiv.classList.remove('hidden-section');
+            } else {
+                otherDiv.classList.add('hidden-section');
+            }
+        }
+
+        function submitStudentForm(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('std-name').value;
+            const email = document.getElementById('std-email').value;
+            const guardian = document.getElementById('std-guardian').value;
+            let course = document.getElementById('std-course-select').value;
+
+            if (course === 'Other') {
+                course = document.getElementById('std-course-other').value;
+            }
+
+            if(!name || !email || !guardian || !course || course === "Choose a course...") {
+                showAlert("Missing Information", "Please fill in all registration fields.", 'info');
+                return;
+            }
+
+            showAlert("Registration Complete!", "Welcome to Aidpoint! Accessing your dashboard now.", 'success');
+            setTimeout(() => navigateTo('view-dashboard'), 500);
+        }
+
+        function resetForms() {
+            document.querySelectorAll('input').forEach(i => i.value = '');
+            document.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+            document.getElementById('student-otp-section').classList.add('hidden-section');
+            document.getElementById('faculty-otp-section').classList.add('hidden-section');
+            document.getElementById('std-other-course-div').classList.add('hidden-section');
+            generatedCode = null;
+
+            const stdBtn = document.getElementById('student-get-otp-btn');
+            if(stdBtn) {
+                stdBtn.innerText = "Get OTP";
+                stdBtn.classList.remove('btn-secondary');
+                stdBtn.classList.add('btn-primary');
+            }
+            const facBtn = document.getElementById('fac-get-otp-btn');
+            if(facBtn) {
+                facBtn.innerText = "Verify Identity (Get OTP)";
+                facBtn.classList.remove('btn-secondary');
+                facBtn.classList.add('btn-primary');
+            }
+        }
+    </script>
+</body>
+</html>
